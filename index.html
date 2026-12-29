@@ -46,7 +46,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .panah{width:8px;height:8px;border:solid #8a97a8;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center;flex:none}
 [open]>summary .panah{transform:translateY(2px) rotate(225deg)}
 .rinci{padding:0 14px 12px 70px;font-size:14px;color:var(--redup)}.riwayat .rinci{padding-left:14px}
-.rinci p,.rinci ul{margin:0;padding:0;list-style:none}.daftar .rinci li{border:0;display:block;padding:2px 0;min-height:0;color:var(--tinta)}.rinci i{font-style:normal;color:#c98f00}
+.rinci p,.rinci ul{margin:0;padding:0;list-style:none}.daftar .rinci li{border:0;display:flex;padding:2px 0;min-height:0;color:var(--tinta)}.rinci i{font-style:normal;color:#c98f00;flex:0 0 20px}.rinci small{font-size:13px;color:var(--redup)}.rinci .kurang i,.rinci .kurang small{color:var(--merah)}.rinci .kosong,.rinci .kosong i{color:var(--redup)}
 .rinci a{display:inline-block;padding:8px 0 4px;color:#1f5fae}
 .daftar li+li{border-top:1px solid var(--garis)}
 .daftar .ur{font-size:24px;font-weight:700;text-align:center;color:var(--redup)}
@@ -248,9 +248,10 @@ function nilaiHari(v){
 function rincian(jenis,v){
   if(v==="L")return el("p",{},"Libur.");
   if(!v)return el("p",{},"Belum dinilai.");
-  if(!v[0])return el("p",{},"Belum dapat bintang.");
-  if(!v[2])return el("p",{},"Rincian tugas belum tersedia.");
-  return el("ul",{"aria-label":"Bintang didapat dari"},v[2].map(i=>el("li",{},el("i",{"aria-hidden":"true"},"★ "),TUGAS[jenis][i])));
+  if(!v[3])return el("p",{},"Rincian tugas belum tersedia.");
+  return el("ul",{},TUGAS[jenis].map((t,i)=>{
+    const [kelas,tanda,ket]=v[2].includes(i)?["","★",""]:v[3].includes(i)?["kurang","✕","tidak tercapai"]:["kosong","–","belum dinilai"];
+    return el("li",{class:kelas},el("i",{"aria-hidden":"true"},tanda),el("span",{},t,ket?el("small",{}," ("+ket+")"):null))}));
 }
 const buka=(jenis,v,kepala,...bawah)=>el("li",{},el("details",{},el("summary",{},kepala,el("span",{class:"panah","aria-hidden":"true"})),el("div",{class:"rinci"},rincian(jenis,v),bawah)));
 function halamanHarian(){
@@ -264,7 +265,7 @@ function halamanHarian(){
         el("div",{class:"periode"},panah(0,"Hari sebelumnya",false,()=>pindah(geser(hari,-1))),el("span",{},lengkap(hari)),panah(1,"Hari berikutnya",hari>=kini,()=>pindah(geser(hari,1)))))),
       el("div",{class:"lebar"},peringatan(catatan),
         el("ul",{class:"daftar tigakolom"},x.map(a=>buka("harian",h[a.id],[foto(a),el("b",{},a.nama),nilaiHari(h[a.id])],el("a",{href:"#orang-"+a.id},"Lihat riwayat")))),
-        el("p",{class:"kaki"},"Tekan nama untuk melihat bintangnya dapat dari tugas apa.")));
+        el("p",{class:"kaki"},"Tekan nama untuk melihat tugas yang dapat bintang dan yang masih kurang.")));
   });
 }
 const bintang=v=>el("span",{class:"deret","aria-hidden":"true"},"★".repeat(v[0]),el("i",{},"★".repeat(v[1]-v[0])));
@@ -332,11 +333,11 @@ function siapkan(){
   L.ubah=false;const t=TUGAS[L.tab];if(!t)return;
   const s=L.d[L.tab][slot()]||{};L.form={};L.anggota.forEach(a=>{L.form[a.id]=(s[a.id]||t.map(()=>"")).slice()});
 }
-/* ringkasan untuk tim: [jumlah bintang, jumlah dinilai, nomor tugas yang dapat bintang] */
+/* ringkasan untuk tim: [jumlah bintang, jumlah dinilai, nomor tugas yang dapat bintang, nomor tugas yang tidak tercapai] */
 function ringkas(d){
   const r=kosong();
   JENIS.forEach(j=>{for(const s in d[j])for(const id in d[j][s]){const v=d[j][s][id],n=v.filter(x=>x===0||x===1);
-    const isi=v[0]==="L"?"L":n.length?[n.filter(x=>x===1).length,n.length,v.flatMap((x,i)=>x===1?[i]:[])]:null;if(isi)(r[j][s]=r[j][s]||{})[id]=isi}});
+    const isi=v[0]==="L"?"L":n.length?[n.filter(x=>x===1).length,n.length,...[1,0].map(c=>v.flatMap((x,i)=>x===c?[i]:[]))]:null;if(isi)(r[j][s]=r[j][s]||{})[id]=isi}});
   return r;
 }
 async function simpanPeriode(p,ubah){
