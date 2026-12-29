@@ -33,15 +33,21 @@ button:disabled{opacity:.3;cursor:default}
 .mahkota{display:block;width:38px;margin:0 auto 4px;fill:var(--emas)}
 .balok{background:var(--w);color:var(--dalam);border-radius:10px 10px 0 0;padding:10px 4px}
 .j1{--w:var(--emas)}.j2{--w:var(--perak)}.j3{--w:var(--perunggu)}
-.j1 .balok{height:158px}.j2 .balok{height:122px}.j3 .balok{height:92px}
+.j1 .balok{height:158px}.j2 .balok{height:128px}.j3 .balok{height:110px}
 .balok .angka{white-space:nowrap;font-size:36px;font-weight:700;line-height:1}
 .j1 .balok .angka{font-size:48px}
 .balok .angka i{font-style:normal;font-size:.6em;vertical-align:.18em}
 .ke{font-size:14px;font-weight:600}
 .hadiah{display:inline-block;margin-top:8px;font-size:14px;font-weight:600;background:var(--dalam);color:#fff;border-radius:99px;padding:3px 11px}
 .daftar{list-style:none;margin:16px 0;padding:0;background:var(--kartu);border-radius:14px;overflow:hidden}
-.daftar a{display:grid;grid-template-columns:24px 46px 1fr auto;gap:10px;align-items:center;padding:11px 14px;color:inherit;text-decoration:none}
-.tigakolom a{grid-template-columns:46px 1fr auto}
+.daftar>li>a,.tigakolom summary{display:grid;grid-template-columns:24px 46px 1fr auto;gap:10px;align-items:center;padding:11px 14px;color:inherit;text-decoration:none}
+.tigakolom summary{grid-template-columns:46px 1fr auto 12px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:focus-visible{outline-offset:-3px}
+.panah{width:8px;height:8px;border:solid #8a97a8;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center;flex:none}
+[open]>summary .panah{transform:translateY(2px) rotate(225deg)}
+.rinci{padding:0 14px 12px 70px;font-size:14px;color:var(--redup)}.riwayat .rinci{padding-left:14px}
+.rinci p,.rinci ul{margin:0;padding:0;list-style:none}.daftar .rinci li{border:0;display:block;padding:2px 0;min-height:0;color:var(--tinta)}.rinci i{font-style:normal;color:#c98f00}
+.rinci a{display:inline-block;padding:8px 0 4px;color:#1f5fae}
 .daftar li+li{border-top:1px solid var(--garis)}
 .daftar .ur{font-size:24px;font-weight:700;text-align:center;color:var(--redup)}
 .daftar .foto,.orang .foto{width:46px;height:46px;font-size:16px}
@@ -91,8 +97,8 @@ button:disabled{opacity:.3;cursor:default}
 h2{font-size:18px;margin:22px 0 8px}.orang h2{margin:0 0 6px}
 .profil{display:flex;gap:16px;align-items:center;margin-top:16px}.profil h1{text-align:left;font-size:28px}.profil p{margin:4px 0 0;color:#cbd6e4}
 .profil .foto{width:78px;height:78px;font-size:25px}
-.riwayat{margin:0}.riwayat li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;min-height:46px}
-.riwayat li>span:last-child{display:flex;gap:12px;align-items:center}
+.riwayat{margin:0}.riwayat summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;min-height:46px}
+.riwayat summary>span:nth-child(2){margin-left:auto;display:flex;gap:12px;align-items:center}
 .deret{color:#c98f00;letter-spacing:2px}.deret i{font-style:normal;color:#ccd3dc}
 .daftar .riwayat b,.riwayat b{font-size:19px;font-weight:700;min-width:38px;text-align:right}
 .catatan{background:#fff0c2;color:#5c4200;border-radius:10px;padding:10px 14px;margin:14px 0 0;font-size:14px}
@@ -239,6 +245,14 @@ function nilaiHari(v){
   if(!v)return el("span",{class:"kecil"},"Belum dinilai");
   return el("span",{class:"jml angka"},el("i",{"aria-hidden":"true"},"★ "),`${v[0]} / ${v[1]}`);
 }
+function rincian(jenis,v){
+  if(v==="L")return el("p",{},"Libur.");
+  if(!v)return el("p",{},"Belum dinilai.");
+  if(!v[0])return el("p",{},"Belum dapat bintang.");
+  if(!v[2])return el("p",{},"Rincian tugas belum tersedia.");
+  return el("ul",{"aria-label":"Bintang didapat dari"},v[2].map(i=>el("li",{},el("i",{"aria-hidden":"true"},"★ "),TUGAS[jenis][i])));
+}
+const buka=(jenis,v,kepala,...bawah)=>el("li",{},el("details",{},el("summary",{},kepala,el("span",{class:"panah","aria-hidden":"true"})),el("div",{class:"rinci"},rincian(jenis,v),bawah)));
 function halamanHarian(){
   const kini=hariIni(),hari=lihat.hari||(lihat.mulai&&periodeLihat().selesai<kini?periodeLihat().selesai:kini),p=periode(hari);
   const pindah=t=>{lihat={mulai:periode(t).mulai,hari:t};rute()};
@@ -249,8 +263,8 @@ function halamanHarian(){
       el("div",{class:"atas rapat"},el("div",{class:"lebar"},el("h1",{},"Bintang Harian"),menu("#harian"),
         el("div",{class:"periode"},panah(0,"Hari sebelumnya",false,()=>pindah(geser(hari,-1))),el("span",{},lengkap(hari)),panah(1,"Hari berikutnya",hari>=kini,()=>pindah(geser(hari,1)))))),
       el("div",{class:"lebar"},peringatan(catatan),
-        el("ul",{class:"daftar tigakolom"},x.map(a=>el("li",{},el("a",{href:"#orang-"+a.id},foto(a),el("b",{},a.nama),nilaiHari(h[a.id]))))),
-        el("p",{class:"kaki"},"Tekan nama untuk melihat riwayat bintangnya.")));
+        el("ul",{class:"daftar tigakolom"},x.map(a=>buka("harian",h[a.id],[foto(a),el("b",{},a.nama),nilaiHari(h[a.id])],el("a",{href:"#orang-"+a.id},"Lihat riwayat")))),
+        el("p",{class:"kaki"},"Tekan nama untuk melihat bintangnya dapat dari tugas apa.")));
   });
 }
 const bintang=v=>el("span",{class:"deret","aria-hidden":"true"},"★".repeat(v[0]),el("i",{},"★".repeat(v[1]-v[0])));
@@ -261,7 +275,7 @@ function halamanOrang(id){
     if(!a)return app.replaceChildren(el("p",{class:"pesan"},"Anggota tidak ditemukan. ",el("a",{href:"#"},"Kembali ke peringkat")));
     const isi=(jenis,ket)=>{const s=Object.keys(d[jenis]).filter(s=>d[jenis][s][id]).sort().reverse();
       return s.length?el("ul",{class:"daftar riwayat"},s.map(s=>{const v=d[jenis][s][id];
-        return el("li",{},el("span",{},ket(s)),v==="L"?el("span",{class:"kecil"},"Libur"):el("span",{},bintang(v),el("b",{class:"angka"},`${v[0]} / ${v[1]}`)))})):el("p",{class:"kecil"},"Belum ada penilaian.")};
+        return buka(jenis,v,[el("span",{},ket(s)),v==="L"?el("span",{class:"kecil"},"Libur"):el("span",{},bintang(v),el("b",{class:"angka"},`${v[0]} / ${v[1]}`))])})):el("p",{class:"kecil"},"Belum ada penilaian.")};
     app.replaceChildren(
       el("div",{class:"atas rapat"},el("div",{class:"lebar"},menu(""),el("div",{class:"profil"},foto(a),el("div",{},el("h1",{},a.nama),
         el("p",{},a.total?`Peringkat ${a.ke}, total ★ ${a.total}`:"Belum ada bintang"))),pilihPeriode(p))),
@@ -298,9 +312,17 @@ function layarLogin(pesan){
         "auth/unauthorized-domain":"Alamat website ini belum didaftarkan di Firebase (Authorized domains).","auth/operation-not-allowed":"Login Google belum diaktifkan di Firebase.","auth/configuration-not-found":"Login Google belum diaktifkan di Firebase."}[e.code]||"Login gagal ("+(e.code||e.message)+")."}}},"Masuk dengan Google");
   app.replaceChildren(el("div",{class:"masuk"},el("h1",{},"Isi Bintang"),el("p",{},"Khusus leader. Kalau dibuka dari WhatsApp dan login gagal, buka link ini di Chrome."),btn,err,el("a",{href:"#",class:"kembali"},"Kembali ke peringkat")));
 }
+/* ringkasan tim yang belum memuat rincian tugas dibuat ulang dari data leader */
+async function lengkapiPublik(p,d){
+  if(!d.versi)return;
+  try{const r=ringkas(d.isi),k=await baca("publik/"+p.mulai);
+    if(k&&JSON.stringify(k.isi)===JSON.stringify(r))return;
+    await tulis([["leader/"+p.mulai,d.isi,d.versi],["publik/"+p.mulai,r]]);simpanHP(p.mulai,r)}catch(e){}
+}
 const bacaLeader=async p=>{const d=await baca("leader/"+p.mulai,true);return{isi:d?d.isi:kosong(),versi:d?d.versi:""}};
 async function bukaLeader(ini){
   const h=hariIni(),p=periode(h),[d,a]=await Promise.all([bacaLeader(p),baca("publik/anggota")]);
+  await lengkapiPublik(p,d);
   if(ini!==giliran)return;
   L={p,d:d.isi,anggota:a?a.isi:[],versiA:a?a.versi:"",tab:a?"harian":"lain",hari:h,minggu:p.minggu.filter(m=>m<=h).pop(),ubah:false};
   siapkan();gambarIsi();
@@ -310,11 +332,11 @@ function siapkan(){
   L.ubah=false;const t=TUGAS[L.tab];if(!t)return;
   const s=L.d[L.tab][slot()]||{};L.form={};L.anggota.forEach(a=>{L.form[a.id]=(s[a.id]||t.map(()=>"")).slice()});
 }
-/* ringkasan untuk tim: hanya jumlah bintang, tanpa nama tugas */
+/* ringkasan untuk tim: [jumlah bintang, jumlah dinilai, nomor tugas yang dapat bintang] */
 function ringkas(d){
   const r=kosong();
   JENIS.forEach(j=>{for(const s in d[j])for(const id in d[j][s]){const v=d[j][s][id],n=v.filter(x=>x===0||x===1);
-    const isi=v[0]==="L"?"L":n.length?[n.filter(x=>x===1).length,n.length]:null;if(isi)(r[j][s]=r[j][s]||{})[id]=isi}});
+    const isi=v[0]==="L"?"L":n.length?[n.filter(x=>x===1).length,n.length,v.flatMap((x,i)=>x===1?[i]:[])]:null;if(isi)(r[j][s]=r[j][s]||{})[id]=isi}});
   return r;
 }
 async function simpanPeriode(p,ubah){
@@ -330,7 +352,7 @@ async function pindahSlot(arah){
   if(s>h)return;
   if(s<p.mulai||s>p.selesai){
     const q=periode(s);app.inert=true;
-    try{L.d=(await bacaLeader(q)).isi;L.p=q}catch(e){return alert(e.message)}finally{app.inert=false}
+    try{const d=await bacaLeader(q);await lengkapiPublik(q,d);L.d=d.isi;L.p=q}catch(e){return alert(e.message)}finally{app.inert=false}
     L.hari=L.tab==="harian"?s:(q.selesai<h?q.selesai:h);L.minggu=L.tab==="mingguan"?s:q.minggu.filter(m=>m<=L.hari).pop();
   }else if(L.tab==="harian")L.hari=s;else L.minggu=s;
   siapkan();gambarIsi();
